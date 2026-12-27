@@ -1,0 +1,425 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{mathptmx}
+\usepackage[scaled=0.9]{helvet}
+\usepackage[margin=2.45cm]{geometry}
+\usepackage{amsmath,amssymb,amsthm,bm}
+\usepackage{graphicx,booktabs,array,caption,enumitem,titlesec,fancyhdr,microtype,xcolor}
+\usepackage[colorlinks=true,linkcolor=ink,citecolor=ink,urlcolor=ink]{hyperref}
+\definecolor{ink}{HTML}{0F3F78}
+\graphicspath{{figures/}}
+\input{generated/numbers}
+
+\captionsetup{font=small,labelfont=bf,labelsep=period,justification=justified,skip=5pt}
+\titleformat{\section}{\large\bfseries}{\thesection}{0.7em}{}
+\titleformat{\subsection}{\normalsize\bfseries}{\thesubsection}{0.7em}{}
+\titlespacing*{\section}{0pt}{15pt plus 3pt}{5pt}
+\titlespacing*{\subsection}{0pt}{10pt plus 2pt}{3pt}
+\setlist{itemsep=2pt,topsep=4pt,parsep=0pt}
+\pagestyle{fancy}\fancyhf{}\renewcommand{\headrulewidth}{0.3pt}
+\fancyhead[L]{\small Dependence in worst-of autocallables}\fancyhead[R]{\small F.\ Gasparri}
+\fancyfoot[C]{\small\thepage}\setlength{\headheight}{14pt}
+\theoremstyle{plain}\newtheorem{proposition}{Proposition}
+\theoremstyle{remark}\newtheorem*{remark}{Remark}
+\newcommand{\Q}{\mathbb{Q}}\newcommand{\E}{\mathbb{E}}\newcommand{\PP}{\mathbb{P}}
+\newcommand{\dd}{\mathrm{d}}
+\makeatletter\newcommand{\tabinput}[1]{\@@input #1 }\makeatother
+\newcommand{\note}[1]{\par\vspace{3pt}{\footnotesize\textit{Notes.} #1\par}}
+\setlength{\parskip}{0pt}\setlength{\parindent}{1.4em}
+\renewcommand{\topfraction}{0.9}\renewcommand{\bottomfraction}{0.8}\renewcommand{\textfraction}{0.08}
+\renewcommand{\floatpagefraction}{0.8}
+\hypersetup{pdftitle={When Does Dependence Matter? Copulas, Time Scales and Common Crashes in Worst-of Autocallables},pdfauthor={Federico Gasparri}}
+
+\begin{document}
+\thispagestyle{plain}
+\begin{center}
+{\LARGE\bfseries When Does Dependence Matter?\par}\vspace{5pt}
+{\Large Copulas, Time Scales and Common Crashes\\[2pt] in Worst-of Autocallable Pricing\par}\vspace{13pt}
+{\large Federico Gasparri\par}\vspace{3pt}
+{\normalsize December 2026\par}
+\end{center}
+\vspace{4pt}
+\begin{abstract}\noindent
+A worst-of autocallable depends on how its underlyings move together, but listed options reveal only how each one moves alone. This paper measures how much that gap is worth for a certificate issued by BNP Paribas on Apple, Microsoft and SAP. Every model compared here reproduces the same single-stock distributions, so price differences reflect dependence alone. Three results follow. First, at the monthly frequency of the product, replacing a Gaussian copula with a Student-$t$ copula fitted to ten years of data changes the value by \dT{} per 100, which is not statistically different from zero. The effect grows to \hTFull{} for the Student-$t$ and \hCFull{} for the Clayton copula when a single draw spans the whole life of the product, so the usual comparison of copulas is mostly a choice of time scale. Second, correlation is higher after market falls, by \gap{} on average, but this adds only \dState{} to the value. Third, holding smiles and correlations fixed, moving from mostly isolated to fully common crashes adds \dJump{}, twice the issuer's disclosed cost of 0.82. The volatility smile remains the largest effect, at \smileReset{}. The practical conclusion is that the choice of copula family deserves less attention, and the common or isolated nature of crashes deserves more.
+
+\vspace{6pt}\noindent\textbf{Keywords:} autocallable, worst-of, copula, local volatility, correlation skew, jump risk, model risk.
+\end{abstract}
+
+\section{Introduction}
+
+Worst-of autocallables pay a high coupon as long as the weakest of several stocks stays above a barrier. The investor is short a put on the worst performer and is therefore exposed to the joint behaviour of the stocks. Implied volatilities pin down the risk-neutral distribution of each stock. Nothing traded pins down the joint distribution for an arbitrary trio such as Apple, Microsoft and SAP, so a dealer has to assume it.
+
+A natural first reaction is to compare copulas. Correlation describes average co-movement, copulas such as the Student-$t$ or Clayton allow for joint extremes \cite{embrechts,demarta}, and equity correlations are known to be stronger in falling markets \cite{longin,angchen}. One would expect the choice of copula to matter for a product that loses money in a crash.
+
+This paper tests that expectation on a traded product and finds that the answer depends on something rarely stated: the length of time over which the copula is applied. It then asks which features of dependence do move the price once the single-stock distributions are held fixed. The contribution is threefold.
+\begin{enumerate}
+\item A simulation design in which the copula, its time scale, state-dependent correlation and common crashes can all be varied while each stock keeps its law. Within each comparison, value differences are attributable to dependence only.
+\item Evidence that the effect of tail-dependent copulas is close to zero at the monthly scale and becomes large only when one draw covers years, together with the reason: aggregation of independent shocks restores a Gaussian dependence structure.
+\item A ranking, in euros and in coupon, of smile, correlation level, copula choice, state-dependent correlation and common crashes, set against the cost disclosed by the issuer.
+\end{enumerate}
+
+The closest literature concerns local correlation. Langnau \cite{langnau} shows that constant correlation cannot explain the steepness of index skews, and Reghai \cite{reghai} and Guyon \cite{guyon} develop models in which correlation depends on the state of the market. De Col and Kuppinger \cite{decol} study worst-of autocallables under stochastic local volatility, and Farkas, Ferrari and Ulrych \cite{farkas} the single-asset case. This paper is narrower in modelling ambition and focuses on measurement: which dependence assumption matters, by how much, and relative to what.
+
+\section{The certificate}\label{sec:product}
+
+The product is the \emph{3Y Step Down Cash Collect} certificate, ISIN XS3255670237, issued by BNP Paribas Issuance B.V.\ and guaranteed by BNP Paribas \cite{terms}. It is denominated in euros with a quanto feature, so performance is measured in each stock's own currency. Initial fixings were taken on 13 February 2026. Let $S_i(t)$ be the price of stock $i$, $S_i^0$ its initial fixing, and
+\begin{equation}
+W(t)=\min_{i=1,2,3}\frac{S_i(t)}{S_i^0}
+\end{equation}
+the worst performance. With observation dates $t_1<\dots<t_{36}$, the terms per 100 of notional are as follows.
+
+\begin{itemize}
+\item \textbf{Coupon with memory.} If $W(t_k)\ge B$, with $B=50\%$, the holder receives $c\,(1+m_k)$, where $c=0.67$ and $m_k$ is the number of coupons missed since the last payment.
+\item \textbf{Autocall.} On 24 monthly dates from 16 February 2027 the certificate is redeemed at 100 if $W(t_k)\ge A_k$. The trigger $A_k$ starts at 100\% and falls by one point a month to 77\%.
+\item \textbf{Redemption.} Without an autocall, the final payment on 22 February 2029 is
+\begin{equation}
+100\,\bigl(\mathbf 1_{\{W(t_{36})\ge B\}}+W(t_{36})\,\mathbf 1_{\{W(t_{36})<B\}}\bigr).
+\end{equation}
+\end{itemize}
+
+The Final Terms disclose costs of 0.82 per 100 embedded in the issue price. This figure is used throughout as a yardstick: a modelling choice that moves the value by more than the margin is economically relevant.
+
+\begin{figure}[t]\centering
+\includegraphics[width=0.95\textwidth]{product}
+\caption{Performance of the three stocks since the initial fixing, with the autocall trigger and the barrier.}\label{fig:product}
+\end{figure}
+
+\paragraph{Two valuations.} On the valuation date, 22 December 2026, all three stocks are above their initial fixing (Figure~\ref{fig:product}), and the certificate is likely to be redeemed at the first autocall date. Dependence then has little time to act. The analysis therefore considers two contracts: the \emph{traded} certificate, with its 26 remaining observations, and a \emph{reset} certificate with identical terms, struck at the closing prices of the valuation date and with its full three-year life ahead. The reset certificate is the main laboratory, and the traded one links the model to a market quote.
+
+\section{Data}\label{sec:data}
+
+Market data come from LSEG Workspace. They include ten years of daily closing prices for the three stocks and for EUR/USD, implied volatility surfaces with strikes from 50\% to 150\% of spot, dollar and euro zero curves, dividend forecasts, EUR/USD volatilities and BNP Paribas credit default swap spreads. Table~\ref{tab:inputs} summarises the inputs. Surfaces for Apple and Microsoft are dated 22 December 2026. The SAP surface, the euro curve and EUR/USD volatilities were only available for 23 December.
+
+\begin{table}[t]\centering\small
+\caption{Market inputs on the valuation date}\label{tab:inputs}
+\begin{tabular}{@{}llrrrrrrr@{}}\toprule
+& & Initial & & Level & Two-year & \multicolumn{2}{c}{Two-year vol.\ (\%)} & Corr.\ with\\ \cmidrule(lr){7-8}
+Stock & Ccy & fixing & Spot & (\%) & forward & 50\% strike & ATM & EUR/USD\\ \midrule
+\tabinput{generated/inputs}\bottomrule
+\end{tabular}
+\note{Volatilities are at forward moneyness, from the fitted surface. The correlation with EUR/USD (dollars per euro) uses five-day returns over ten years.}
+\end{table}
+
+Two choices matter for dependence. Returns are measured over five days, because Frankfurt closes before New York and daily returns understate the link between SAP and the two American stocks. And correlations are obtained from Kendall's $\tau$ through $\rho=\sin(\pi\tau/2)$, which holds for both the Gaussian and the Student-$t$ copula and is robust to outliers.
+
+\section{Valuation framework}\label{sec:framework}
+
+\subsection{Single-stock dynamics}
+
+Write $S_i(t)=F_i(0,t)\,X_i(t)$, where $F_i(0,t)$ is the forward price and $X_i$ has initial value one. Discrete SAP dividends enter only through the forward. Under the euro risk-neutral measure $\Q$,
+\begin{equation}\label{eq:sde}
+\frac{\dd X_i}{X_i}=\rho_{i}^{fx}\,\sigma_i(t,X_i)\,\sigma^{fx}(t)\,\dd t+\sigma_i(t,X_i)\,\dd B_i(t).
+\end{equation}
+The drift is the quanto adjustment for the two dollar stocks and is zero for SAP. It has a positive sign because $\rho_i^{fx}$ is the correlation with dollars per euro.
+
+The local volatility $\sigma_i$ follows from the implied surface. Each expiry is fitted with the SVI form of total variance \cite{gatheral,gj}, $w(y)=a+b\,\{\varrho(y-m)+\sqrt{(y-m)^2+s^2}\}$, where $y$ is log-moneyness relative to the forward. Total variance is interpolated linearly in time. Dupire's formula \cite{dupire} in these coordinates reads
+\begin{equation}
+\sigma^2(t,e^y)=\frac{\partial_t w}{\Bigl(1-\dfrac{y\,\partial_y w}{2w}\Bigr)^{2}-\dfrac{(\partial_y w)^2}{4}\Bigl(\dfrac14+\dfrac1w\Bigr)+\dfrac{\partial_{yy}w}{2}} .
+\end{equation}
+Figure~\ref{fig:smiles} shows the fit. The surfaces contain no calendar arbitrage in the range of strikes supplied.
+
+\begin{figure}[t]\centering
+\includegraphics[width=0.95\textwidth]{smiles}
+\caption{Implied volatility at three expiries. Dots are market quotes and lines the fitted surface.}\label{fig:smiles}
+\end{figure}
+
+\subsection{Discounting and estimation}
+
+The certificate is an unsecured claim on BNP Paribas. Cash flows are discounted at $D(t)=\exp\{-(r(t)+s(t))\,t\}$, where $r$ is the euro zero rate and $s$ the credit default swap spread, taken as a proxy for the issuer's funding spread. The value is
+\begin{equation}
+V=\E^{\Q}\Bigl[\sum_{k\le \kappa} D(t'_k)\,c\,(1+m_k)\,\mathbf 1_{\{W(t_k)\ge B\}}+D(t'_\kappa)\,\Pi_\kappa\Bigr]=\mathcal A+c\,\mathcal B,
+\end{equation}
+where $\kappa$ is the index of the redemption date, $t'_k$ are payment dates and $\Pi_\kappa$ is the redemption amount. The value is linear in the coupon, because the coupon affects neither the autocall nor the barrier. One simulation therefore gives the \emph{fair coupon}, $c^\ast=(100-\mathcal A)/\mathcal B$, that makes the certificate worth par.
+
+Prices use one million paths with antithetic normals and four Euler steps between observations, about one a week. Models are compared path by path on shared random numbers wherever the construction allows it, and the standard error of each difference is reported.
+
+\subsection{Validation}
+
+Table~\ref{tab:valid} lists the checks applied to the engine. They are automated in the code that accompanies the paper.
+
+\begin{table}[t]\centering\small
+\caption{Validation of the pricing engine}\label{tab:valid}
+\begin{tabular}{@{}p{0.43\textwidth}p{0.51\textwidth}@{}}\toprule
+Check & Outcome\\ \midrule
+Forwards against the data provider & Within 0.03\% at every expiry\\
+SVI fit at each expiry & Root mean square error below 0.05 volatility points\\
+Vanilla puts repriced by simulation, three years & Within 0.5 volatility points at strikes of 50\%, 70\% and 90\%\\
+Probability that $W(t_{36})\ge B$, flat volatility & Matches the trivariate normal probability within 0.3 points\\
+Payoff & Identical to an independent path-by-path implementation and to hand-computed cases\\
+Student-$t$ copula with very high $\nu$ & Converges to the Gaussian copula\\
+State model with equal matrices & Reproduces constant correlation exactly\\
+Law of each stock under block copulas & Quantiles unchanged for the longest block\\
+Finer time grid (eight steps per period) & Value changes by \stepsEightDiff{}, copula effect remains near zero (\stepsT)\\
+\bottomrule\end{tabular}
+\end{table}
+
+\section{Dependence models}\label{sec:dependence}
+
+All diffusion models share equation~\eqref{eq:sde} and differ only in how the Brownian motions $B_1,B_2,B_3$ are coupled.
+
+\subsection{Copulas and their time scale}\label{sec:block}
+
+By Sklar's theorem \cite{sklar} a joint distribution splits into margins and a copula. The three copulas considered are
+\begin{align}
+C^{\text{Ga}}_R(u)&=\Phi_R\bigl(\Phi^{-1}(u_1),\Phi^{-1}(u_2),\Phi^{-1}(u_3)\bigr), & \lambda_L&=0,\\
+C^{t}_{R,\nu}(u)&=t_{R,\nu}\bigl(t_\nu^{-1}(u_1),t_\nu^{-1}(u_2),t_\nu^{-1}(u_3)\bigr), & \lambda_L&=2\,t_{\nu+1}\!\Bigl(-\sqrt{\tfrac{(\nu+1)(1-\rho)}{1+\rho}}\Bigr),\\
+C^{\text{Cl}}_\theta(u)&=\bigl(u_1^{-\theta}+u_2^{-\theta}+u_3^{-\theta}-2\bigr)^{-1/\theta}, & \lambda_L&=2^{-1/\theta},
+\end{align}
+where $\lambda_L$ is the coefficient of lower tail dependence.
+
+An autocallable is path dependent, so a copula must be applied to increments, not to terminal prices. Divide the life of the product into blocks of length $h$. In block $b$ draw a vector $Z_b$ with standard normal margins and copula $C$, independently across blocks, and set the Brownian increment over the block to $\sqrt{h}\,Z_b$. Steps inside the block are filled with a Brownian bridge independent of $Z_b$. The parameter $h$ is the time scale of the copula.
+
+\begin{proposition}[Margins]
+For every copula $C$ and block length $h$, each $B_i$ is a standard Brownian motion. The law of each stock path is therefore the same in all models, and all of them reprice the same vanilla options.
+\end{proposition}
+\begin{proof}
+The increment of $B_i$ over a block is normal with variance $h$. Adding an independent Brownian bridge to a normal endpoint gives a Brownian motion on the block, and blocks are independent. Equation~\eqref{eq:sde} for $X_i$ involves $B_i$ alone.
+\end{proof}
+
+\begin{proposition}[Aggregation]
+Let $R_C$ be the correlation matrix of $Z_b$. As $h\to0$ with the horizon fixed, $(B_1,B_2,B_3)$ converges in law to a Brownian motion with correlation $R_C$. The copula survives only through $R_C$.
+\end{proposition}
+\begin{proof}
+The normalised partial sums of the i.i.d.\ vectors $Z_b$, which have finite second moments and covariance $R_C$, converge by the multivariate functional central limit theorem. The contribution of the bridges vanishes uniformly.
+\end{proof}
+
+Tail dependence between independent shocks is thus diluted by time. With monthly draws the product aggregates up to 36 of them. In addition, $R_C$ is almost the same as in the Gaussian case: the correlation of normal scores differs from $R$ by at most \scoreT{} for the fitted Student-$t$ copula, and equals \scoreC{} for the Clayton copula against \rhoEq{} for its Gaussian benchmark.
+
+\begin{remark}
+A block longer than the interval between observations is a joint distribution, not a trading model. Inside a block, the path of one stock carries information about the end of the block for the others, so discounted prices need not be martingales with respect to the joint filtration. Long blocks are used here to show what a terminal copula would imply, not as a recommendation.
+\end{remark}
+
+For a fair comparison, the Student-$t$ copula uses the same matrix $R$ as the Gaussian. The Clayton copula has a single parameter, so its benchmark is a Gaussian copula with one common correlation and the same average Kendall's $\tau$.
+
+\subsection{State-dependent correlation}
+
+The second model lets the correlation matrix depend on the past return of an equally weighted basket,
+\begin{equation}
+\dd\langle B_i,B_j\rangle_t=\rho_{ij}\bigl(\xi_t\bigr)\,\dd t,\qquad \xi_t=\tfrac13\sum_{i}\log\frac{S_i(t)}{S_i(t-\ell)},\qquad \ell=60\text{ trading days},
+\end{equation}
+with three regimes separated by the 20\% and 50\% quantiles of $\xi$. This is a simple path-dependent member of the local correlation family \cite{reghai,guyon}. Correlation is known at each step, so prices are martingales in the joint filtration, and each $B_i$ is still a Brownian motion. The model is compared with a \emph{constant} matrix equal to its own time-averaged correlation across paths. The difference isolates the timing of correlation from its level.
+
+\subsection{Common and isolated crashes}
+
+The third model allows for jumps \cite{merton}. Let
+\begin{equation}
+\dd\log X_i=\mu_i\,\dd t+\eta_i\,\dd B_i+J_i\,\dd N_i,\qquad J_i\sim\mathcal N(m_i,\delta_i^2),\qquad N_i=N^{c}+N_i^{o},
+\end{equation}
+where $N^c$ is a Poisson process shared by all stocks with intensity $\vartheta\lambda$ and the $N_i^o$ are independent with intensity $(1-\vartheta)\lambda$. The share $\vartheta$ decides whether crashes arrive together. Each stock jumps with intensity $\lambda$ for every $\vartheta$, so its law and its smile do not change. The correlation of returns is also held fixed by setting the diffusive covariance to
+\begin{equation}\label{eq:cov}
+\eta_i\eta_j\rho^{d}_{ij}=R_{ij}\,v_iv_j-\vartheta\lambda\,m_im_j,\qquad v_i^2=\eta_i^2+\lambda(m_i^2+\delta_i^2).
+\end{equation}
+Smiles and correlations are then identical for all $\vartheta$. Any price difference is information that neither vanilla options nor a correlation matrix can provide. The matrix implied by \eqref{eq:cov} must be positive definite, which bounds $\vartheta$ from below: given the smiles and the observed correlation, some crashes must be common.
+
+\subsection{What to expect for a worst-of}\label{sec:union}
+
+For fixed margins the probability that the worst stock ends below a barrier $b$ is
+\begin{equation}
+\PP\Bigl(\min_i X_i\le b\Bigr)=\sum_i\PP(X_i\le b)-\sum_{i<j}\PP(X_i\le b,X_j\le b)+\PP(X_1,X_2,X_3\le b).
+\end{equation}
+It is smallest when the stocks fall together. More joint crashes therefore make a worst-of \emph{safer} for the investor, against the common intuition that tail dependence is bad news. The issuer has the opposite position and loses when crashes become common. The same reasoning explains why the investor is long correlation.
+
+\section{Evidence on dependence}\label{sec:evidence}
+
+\paragraph{Copulas.} Table~\ref{tab:fits} reports the fit on \nObs{} non-overlapping five-day returns, averaged over the five possible starting weekdays. The Student-$t$ copula is preferred by both criteria for every starting day, with $\nu$ between \nuMin{} and \nuMax{}. Filtering returns by their recent volatility raises the average $\nu$ to \nuFilt{}, so part of the apparent tail dependence reflects common volatility. Figure~\ref{fig:tails} gives the same message without parameters. At the 5\% level, the probability that a second stock is in its tail when the first one is equals \tailEmp{} in the data, \tailG{} under the Gaussian copula, \tailT{} under the Student-$t$ and \tailC{} under the Clayton. On weekly data, then, the Gaussian copula is clearly rejected.
+
+\begin{table}[t]\centering\small
+\caption{Copula estimation on five-day returns}\label{tab:fits}
+\begin{tabular}{@{}lrrrrrr@{}}\toprule
+& \multicolumn{3}{c}{Raw returns} & \multicolumn{3}{c}{Volatility-filtered returns}\\ \cmidrule(lr){2-4}\cmidrule(l){5-7}
+Copula & Log-lik. & AIC & BIC & Log-lik. & AIC & BIC\\ \midrule
+\tabinput{generated/fits}\bottomrule
+\end{tabular}
+\note{Averages over five weekday offsets. The correlation matrix comes from Kendall's $\tau$, while $\nu$ and the Clayton parameter are estimated by maximum pseudo-likelihood. For pricing, the Clayton parameter is set to $\theta=\thetaBar$ to match the average $\tau$ of \tauBar{} (maximum likelihood gives \thetaML{}).}
+\end{table}
+
+\begin{figure}[t]\centering
+\begin{minipage}[c]{0.60\textwidth}\centering\includegraphics[width=\textwidth]{tails}\end{minipage}\hfill
+\begin{minipage}[c]{0.36\textwidth}
+\caption{Joint lower-tail frequency, averaged over the three pairs. The Student-$t$ copula tracks the data, the Gaussian is too low in the tail and the Clayton is too high throughout.}\label{fig:tails}\end{minipage}
+\end{figure}
+
+\paragraph{State dependence.} Table~\ref{tab:states} and Figure~\ref{fig:evidence} show correlations conditional on the trailing return of the basket. The average rises from 0.46 after rises to 0.56 after falls. The difference of \gap{} has a 90\% bootstrap interval of \gapLo{} to \gapHi{}, so the direction is supported but the size is uncertain. Excluding spring 2020 leaves the estimate at \gapEx{}. During that episode the average reached \crisisMean{}, but it lasted a few weeks. Correlation also drifts for reasons unrelated to market falls: the last 120-day window gives only \rollLast{}.
+
+\begin{table}[t]\centering\small
+\caption{Correlation of five-day returns by market state}\label{tab:states}
+\begin{tabular}{@{}lrrrrr@{}}\toprule
+& Full & \multicolumn{3}{c}{Trailing 60-day basket return} & Spring\\ \cmidrule(lr){3-5}
+Pair & sample & below \cutLo\% & middle & above \cutHi\% & 2020\\ \midrule
+\tabinput{generated/states}\bottomrule
+\end{tabular}
+\note{Kendall-implied correlations of overlapping returns. The states contain 20\%, 30\% and 50\% of the observations. Spring 2020 covers 19 February to 30 April.}
+\end{table}
+
+\begin{figure}[t]\centering
+\includegraphics[width=0.95\textwidth]{evidence}
+\caption{Average correlation over time and by market state. Bars in panel (b) are 90\% block-bootstrap intervals.}\label{fig:evidence}
+\end{figure}
+
+\paragraph{Crashes.} A crash is defined as a daily fall of more than four robust standard deviations. Over ten years there are \crashN{} such events across the three stocks, and \crashShare\% of them coincide, within one trading day, with a crash in another stock. Both types occur in practice. In March 2020 the three stocks fell together, while on 26 October 2020 SAP lost 22\% on company news and Apple did not move. This count is only indicative of $\vartheta$, because it concerns moves much smaller than the crashes implied by option prices.
+
+\section{Results}\label{sec:results}
+
+\subsection{Baseline}
+
+With constant correlation $R$ and local volatility, the reset certificate is worth \valReset{} per 100 (standard error \seReset{}). Its autocall probability is \callReset\%, its probability of a capital loss \lossReset\% and its expected life \lifeReset{} years. The coupon that would make it worth par is \cpnReset\% a year, against the contractual 8.04\%, because current volatilities are high. These probabilities are risk-neutral and are not forecasts. Replacing the smile with at-the-money volatility would raise the value to \flatReset{}. The smile is therefore worth \smileReset{}: barriers at 50\% are priced by the low-strike wing, not by the centre of the smile.
+
+\subsection{Copulas matter through their time scale}
+
+Table~\ref{tab:copulas} contains the comparison that motivates the paper. With monthly draws, the Student-$t$ copula changes the value by \dT{} with a standard error of \dTse{}, although the data clearly prefer it to the Gaussian. Even with $\nu=3$ the change is \dTthree{}. The Clayton copula adds \dCAbs{} to its own benchmark. This is not a difference in linear correlation, since a Gaussian model with the correlation of the Clayton scores is worth only \dClim{} relative to the same benchmark.
+
+\begin{table}[t]\centering\small
+\caption{Reset certificate under monthly copulas}\label{tab:copulas}
+\begin{tabular}{@{}lrlrlrrr@{}}\toprule
+& & & & & Fair & Autocall & Loss\\
+Copula & \multicolumn{2}{c}{Value} & \multicolumn{2}{c}{Difference} & coupon (\%) & (\%) & (\%)\\ \midrule
+\tabinput{generated/copulas}\bottomrule
+\end{tabular}
+\note{Standard errors in parentheses. Differences are against the Gaussian copula with matrix $R$, except for the Clayton copula, which is compared with the Gaussian copula with one correlation, $\rhoEq$.}
+\end{table}
+
+Figure~\ref{fig:horizon} varies the time scale and leaves everything else unchanged. As one draw spans 1, 3, 12 and 36 months, the Clayton effect rises from \hCOne{} to \hCThree{}, \hCTwelve{} and \hCFull{}. The Student-$t$ effect goes from zero to \hTTwelve{} at one year and \hTFull{} at three. In coupon terms the longest block is worth \hCcpn{} and \hTcpn{} basis points a year. All these models have the same single-stock laws and the same Kendall's $\tau$ per draw. They differ only in $h$.
+
+\begin{figure}[t]\centering
+\begin{minipage}[c]{0.62\textwidth}\centering\includegraphics[width=\textwidth]{horizon}\end{minipage}\hfill
+\begin{minipage}[c]{0.34\textwidth}
+\caption{Effect of the Student-$t$ and Clayton copulas on the reset certificate, by length of the period covered by one draw. Bars are 95\% Monte Carlo intervals.}\label{fig:horizon}\end{minipage}
+\end{figure}
+
+Two readings follow. A study that reports a large copula effect for a three-year product may be reporting its implicit choice of $h$. And if joint extremes matter economically, they must come from a mechanism that does not average out over months. The next two models provide such mechanisms while remaining valid dynamic models.
+
+\subsection{Correlation that rises in falling markets}
+
+With the correlations of Table~\ref{tab:states}, the state-dependent model adds \dState{} (standard error \dStateSe) to a constant-correlation model with the same average. The fair coupon falls by \dStateBp{} basis points. The sign agrees with Section~\ref{sec:union}: correlation is high exactly when the barrier is at risk. The size is modest. Panel (a) of Figure~\ref{fig:dynamic} scales the gap between states. The effect is nearly linear, and the bootstrap interval of the gap translates into a range of \dStateLo{} to \dStateHi{}. Assigning spring-2020 correlations to \emph{every} period that follows a fall would give \dCrisis{}, still slightly below the disclosed cost.
+
+\begin{figure}[t]\centering
+\includegraphics[width=0.97\textwidth]{dynamic}
+\caption{Effect on the reset certificate of (a) the gap in average correlation between states and (b) the share of common crashes, relative to the lowest feasible share. The shaded area is the 90\% interval of the estimated gap. Bars are 95\% Monte Carlo intervals.}\label{fig:dynamic}
+\end{figure}
+
+\subsection{Common against isolated crashes}
+
+The jump model is calibrated to the smiles at one, two and three years for a given intensity. With $\lambda=0.2$, one crash every five years on average, the root mean square error is between \jrmseLo{} and \jrmseHi{} volatility points. Table~\ref{tab:jumps} shows the parameters. These are crashes under the risk-neutral measure, and they typically include a risk premium.
+
+\begin{table}[t]\centering\small
+\caption{Jump parameters calibrated to the smiles, $\lambda=0.2$}\label{tab:jumps}
+\begin{tabular}{@{}lrrrrr@{}}\toprule
+Stock & $\eta$ (\%) & $m$ & $\delta$ & Mean jump (\%) & RMSE (vol.\ points)\\ \midrule
+\tabinput{generated/jumps}\bottomrule
+\end{tabular}
+\end{table}
+
+Positive definiteness requires a common share of about \thMin\% or more. Moving from that level to fully common crashes raises the value from \jLow{} to \jHigh{}, a difference of \dJump{} or \dJumpBp{} basis points of coupon, and lowers the probability of a loss from \jlossLow\% to \jlossHigh\%. The effect is \dJumpA{} for rarer and larger crashes ($\lambda=0.1$) and \dJumpC{} for more frequent ones ($\lambda=0.3$), in part because the feasible range changes. In all three cases it exceeds the disclosed cost. Since the vanilla prices and the correlation matrix are the same at both ends of each line in panel (b), no amount of calibration to those inputs can settle the question.
+
+\subsection{Ranking of effects}
+
+Figure~\ref{fig:ranking} puts the results side by side. The smile comes first. The level of correlation follows, at about \corrAvg{} for each 0.10. This is relevant because the correlation estimate itself is uncertain: its 90\% interval is \rhoLo{} to \rhoHi{}, and the most recent window lies far below. The common share of crashes is of similar importance. The copula family with monthly draws and state-dependent correlation come last, within the disclosed cost.
+
+\begin{figure}[t]\centering
+\includegraphics[width=0.90\textwidth]{ranking}
+\caption{Effect of each modelling choice on the value of the reset certificate. Each bar compares two models that differ in one respect only. The jump effect uses $\lambda=0.2$.}\label{fig:ranking}
+\end{figure}
+
+\section{Applications}\label{sec:applications}
+
+\subsection{Reading the market price}
+
+On 23 December 2026 at 17:29 the issuer showed an indicative quote of \quoteBid{} bid and \quoteAsk{} ask. Table~\ref{tab:bridge} builds the model value of the traded certificate one step at a time. The smile explains most of the distance from par. The other steps are small, because the certificate has a \pFirst\% risk-neutral probability of being redeemed in February 2027.
+
+\begin{table}[!htbp]\centering\small
+\caption{Value of the traded certificate, step by step}\label{tab:bridge}
+\begin{tabular}{@{}lrr@{}}\toprule
+Model & Step & Value\\ \midrule
+\tabinput{generated/bridge}\midrule
+Issuer quote: bid / mid / ask & & \quoteBid{} / \quoteMid{} / \quoteAsk\\ \bottomrule
+\end{tabular}
+\note{The last step uses the correlations of Table~\ref{tab:states} and therefore includes a slightly higher average correlation, not only its state dependence.}
+\end{table}
+
+The full model gives \valFull{}, which is \gapMid{} below the mid quote and \gapBid{} below the bid. Part of the gap is timing. SAP, the weakest stock, stood at \sapSpot{} when its surface was recorded on 23 December, \sapMove\% above the previous close used here. At the delta of Table~\ref{tab:greeks} this is worth about \sapEffect{}, which leaves \gapAdj{} to the mid. The remainder is within reach of small changes in inputs: one point of implied volatility on all three stocks is worth \vegaTraded{}. A single quote cannot identify the dependence model. For this certificate the monthly Student-$t$ copula changes the value by \sT{}, state-dependent correlation by \sState{} and the common share of crashes by \sJump{}.
+
+\subsection{The issuer's risk}
+
+\begin{table}[!htbp]\centering\small
+\caption{Sensitivities of the value to the holder (EUR per 100)}\label{tab:greeks}
+\begin{tabular}{@{}llrr@{}}\toprule
+Change & & Traded & Reset\\ \midrule
+\tabinput{generated/greeks}\bottomrule
+\end{tabular}
+\note{Central differences on common random numbers. Spot moves keep the smile fixed in moneyness.}
+\end{table}
+
+Table~\ref{tab:greeks} shows that the holder is long the stocks, with the largest delta on the weakest one, short volatility and long correlation. The issuer has the opposite position. Table~\ref{tab:stress} replays the fall of 19 February to 23 March 2020 (\shock{} for Apple, Microsoft and SAP) as an instantaneous shock. Higher volatility deepens the holder's loss. Higher correlation reduces it, by \stressCorrP{} on the reset certificate. An issuer that hedged spot and volatility but not correlation would lose up to that amount in the middle of a crisis. The first-order delta hedge is also incomplete: it would predict a change of $-$\hedgePnlAbs{} for the reset certificate, against a full revaluation of \spotLoss{} before any change in volatility.
+
+\begin{table}[!htbp]\centering\small
+\caption{Replay of February--March 2020}\label{tab:stress}
+\begin{tabular}{@{}lrrrr@{}}\toprule
+& \multicolumn{2}{c}{Traded} & \multicolumn{2}{c}{Reset}\\ \cmidrule(lr){2-3}\cmidrule(l){4-5}
+Scenario & Value & Change & Value & Change\\ \midrule
+\tabinput{generated/stress}\bottomrule
+\end{tabular}
+\note{Value to the holder per 100. The volatility shock is a parallel assumption, not an observed 2020 surface.}
+\end{table}
+
+\subsection{Structuring}
+
+Figure~\ref{fig:barriers} repeats the exercise for coupon and capital barriers between 40\% and 70\%. The fair coupon rises from \barCpnLo\% to \barCpnHi\%. Sensitivity to the level of correlation grows with the barrier, while the value at stake in common crashes stays between \barJumpLo{} and \barJumpHi{}. A lower barrier therefore reduces ordinary correlation risk but not crash-dependence risk, consistent with deep barriers being breached mainly through crashes. For a desk that wants less of this exposure, a deeper barrier is not enough. A payoff that depends less on the single worst stock, such as one on the average of the basket, is a natural candidate, although it is not tested here.
+
+\begin{figure}[!htbp]\centering
+\includegraphics[width=0.95\textwidth]{barriers}
+\caption{Fair coupon and value at stake in dependence for different barrier levels, reset certificate.}\label{fig:barriers}
+\end{figure}
+
+\section{Limitations}\label{sec:limits}
+
+\begin{itemize}
+\item \textbf{Historical dependence.} Correlations and their state dependence are estimated under the historical measure and used for pricing. Option-implied correlation usually contains a risk premium and may react more strongly to falls. Index option data would be the natural next source.
+\item \textbf{Local volatility.} It reproduces today's smile but implies a forward smile that is flatter than the one observed in practice, which matters for autocallables \cite{decol,farkas}. Stochastic volatility would also add a channel, correlation between volatilities, that is absent here.
+\item \textbf{Separate jump model.} The jump experiment uses its own calibration, with fit errors of up to \jrmseHi{} points, and assumes the same intensity for all stocks. Its result is a difference between two versions of that model, not a correction to the local volatility price.
+\item \textbf{Scale mismatch.} Copula parameters are estimated on weekly returns and applied to monthly and longer blocks.
+\item \textbf{Data timing.} Inputs are dated 22 and 23 December, and the quote is indicative and comes from the issuer. Credit default swap spreads are a proxy for its funding cost. An extra 50 basis points would change the traded value by \creditFifty{}.
+\end{itemize}
+
+\section{Conclusion}\label{sec:conclusion}
+
+The question was whether the choice of dependence model matters for a worst-of autocallable once single-stock distributions are held fixed. For the copula family the answer is mostly no. The Student-$t$ copula fits weekly returns much better than the Gaussian and still leaves the price unchanged, because the product adds up many monthly shocks. Large copula effects appear only when one draw covers years, and that is an assumption about time, not about tails.
+
+Dependence matters through two other channels. One is the plain level of correlation, which moves the value by about one euro for each 0.10 and is poorly known. The other is whether crashes are common or isolated. That feature is worth \dJumpC{} to \dJumpA{} euros, more than the disclosed cost of the product, and cannot be inferred from vanilla options or from a correlation matrix. Correlation that rises in falling markets, the usual suspect, has the expected sign but a small effect at the size supported by ten years of data.
+
+For a desk, the order of priorities is clear: fit the low-strike smile, treat the correlation level as a range and not as a number, and reserve against the common or isolated nature of crashes. Refining the copula family comes last.
+
+\clearpage
+\appendix
+\section{Simulation scheme}\label{app:algo}
+
+For each block $b$ of length $h_b$, made of steps $\Delta_1,\dots,\Delta_n$, and for independent standard normal vectors $\varepsilon_1,\dots,\varepsilon_n$:
+\begin{enumerate}
+\item Compute the Gaussian increments $G_k=\sqrt{\Delta_k}\,L\,\varepsilon_k$ with $LL^\top=R$. The block score $g=h_b^{-1/2}\sum_kG_k$ then has law $\mathcal N(0,R)$.
+\item Transform the score to the target copula. For the Student-$t$, draw $\chi^2_\nu$ and set $Z=\Phi^{-1}\bigl(t_\nu(g/\sqrt{\chi^2_\nu/\nu})\bigr)$ componentwise. For the Clayton, draw $V\sim\Gamma(1/\theta,1)$ and unit exponentials $E_i$, and set $Z_i=\Phi^{-1}\bigl((1+E_i/V)^{-1/\theta}\bigr)$. For the Gaussian, $Z=g$.
+\item Correct the increments so that they add up to the new endpoint:
+\begin{equation}
+\Delta B_k=G_k+\frac{\Delta_k}{h_b}\bigl(\sqrt{h_b}\,Z-\textstyle\sum_lG_l\bigr).
+\end{equation}
+\item Advance $\log X_i$ with an Euler step of \eqref{eq:sde}, reading the local volatility at the current level.
+\end{enumerate}
+The term $G_k-(\Delta_k/h_b)\sum_lG_l$ is a discrete Brownian bridge, independent of $g$ and hence of $Z$ in each coordinate. This is what preserves the law of each stock. Under the state-dependent model the matrix $L$ is chosen at each step from the trailing return $\xi_t$, with observed prices filling the first 60 trading days. In the jump model, increments between observations are sampled exactly.
+
+\begin{thebibliography}{99}\small\setlength{\itemsep}{1.5pt}
+\bibitem{angchen} A. Ang and J. Chen. Asymmetric correlations of equity portfolios. \emph{Journal of Financial Economics}, 63(3):443--494, 2002.
+\bibitem{terms} BNP Paribas Issuance B.V. Final Terms for EUR Quanto ``3Y Step Down Cash Collect'' Certificates, ISIN XS3255670237, February 2026. Listing documentation, Borsa Italiana.
+\bibitem{decol} A. De Col and P. Kuppinger. The interplay between stochastic volatility and correlations in equity autocallables. \emph{Risk}. \url{https://www.risk.net/node/6352201}.
+\bibitem{demarta} S. Demarta and A. J. McNeil. The t copula and related copulas. \emph{International Statistical Review}, 73(1):111--129, 2005.
+\bibitem{dupire} B. Dupire. Pricing with a smile. \emph{Risk}, 7(1):18--20, 1994.
+\bibitem{embrechts} P. Embrechts, A. McNeil and D. Straumann. Correlation and dependence in risk management: properties and pitfalls. In \emph{Risk Management: Value at Risk and Beyond}, Cambridge University Press, 2002.
+\bibitem{farkas} W. Farkas, F. Ferrari and U. Ulrych. Pricing autocallables under local-stochastic volatility. Swiss Finance Institute Research Paper 22-71, 2022.
+\bibitem{gatheral} J. Gatheral. \emph{The Volatility Surface: A Practitioner's Guide}. Wiley, 2006.
+\bibitem{gj} J. Gatheral and A. Jacquier. Arbitrage-free SVI volatility surfaces. \emph{Quantitative Finance}, 14(1):59--71, 2014.
+\bibitem{guyon} J. Guyon. A new class of local correlation models. SSRN working paper 2283419, 2013.
+\bibitem{langnau} A. Langnau. Introduction into ``local correlation modelling''. arXiv:0909.3441, 2009.
+\bibitem{longin} F. Longin and B. Solnik. Extreme correlation of international equity markets. \emph{Journal of Finance}, 56(2):649--676, 2001.
+\bibitem{merton} R. C. Merton. Option pricing when underlying stock returns are discontinuous. \emph{Journal of Financial Economics}, 3:125--144, 1976.
+\bibitem{reghai} A. Reghai. Breaking correlation breaks. \emph{Risk}, 2010. \url{https://www.risk.net/node/1734971}.
+\bibitem{sklar} A. Sklar. Fonctions de r\'epartition \`a $n$ dimensions et leurs marges. \emph{Publications de l'Institut de Statistique de l'Universit\'e de Paris}, 8:229--231, 1959.
+\end{thebibliography}
+\end{document}

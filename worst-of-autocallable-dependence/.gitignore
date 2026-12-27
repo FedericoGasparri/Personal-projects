@@ -1,0 +1,10 @@
+data/market_data.xlsx
+results/quick/
+__pycache__/
+.pytest_cache/
+.venv/
+*.aux
+*.log
+*.out
+*.nbi
+*.nbc

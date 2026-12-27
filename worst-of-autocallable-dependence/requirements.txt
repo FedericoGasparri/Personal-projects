@@ -1,0 +1,7 @@
+numpy>=1.26
+scipy>=1.11
+pandas>=2.0
+openpyxl>=3.1
+numba>=0.59
+matplotlib>=3.8
+pytest>=7.4
