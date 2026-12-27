@@ -108,6 +108,7 @@ def main():
     if not frames:
         sys.exit("\nNothing downloaded. Check the connection or run: pip install -U yfinance")
 
+    OUTPUT.parent.mkdir(exist_ok=True)
     pd.concat(frames, ignore_index=True).to_csv(OUTPUT, index=False, float_format="%.6f")
     print(f"\nSaved {OUTPUT}")
     if failed:
